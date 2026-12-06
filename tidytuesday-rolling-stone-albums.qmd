@@ -1,0 +1,125 @@
+---
+title: "What Makes an Album Great? How Rolling Stone's Rankings Changed from 2003 to 2020"
+author: "Natalie Smith"
+format:
+  html:
+    embed-resources: true
+editor: visual
+---
+
+## Introduction
+What makes an album one of the greatest of all time? Musical preferences change across generations, and albums that were once considered classics may rise or fall in popularity.
+
+This project explores how Rolling Stone's rankings of the 500 Greatest Albums of All Time changed between 2003, 2012, and 2020.
+
+Using the official May 7, 2024 TidyTuesday dataset, I will examine which albums maintained their positions, which albums rose or fell in the rankings, and what these changes suggest about evolving perceptions of musical greatness.
+
+## Research Question
+How have Rolling Stone's rankings of the greatest albums of all time changed between 2003, 2012, and 2020?
+
+## Data Source
+The data comes from the May 7, 2024 TidyTuesday challenge, which includes Rolling Stone album rankings from 2003, 2012, and 2020.
+
+```{r}
+library(tidyverse)
+
+rolling_stone <- read_csv(
+  "https://raw.githubusercontent.com/rfordatascience/tidytuesday/main/data/2024/2024-05-07/rolling_stone.csv"
+)
+
+glimpse(rolling_stone)
+
+```
+
+## Albums Ranked in All Three Years
+To compare changes fairly, I will focus on albums that appeared in the 2003, 2012, and 2020 rankings.
+
+```{r}
+albums_all_years <- rolling_stone %>%
+  filter(
+    !is.na(rank_2003),
+    !is.na(rank_2012),
+    !is.na(rank_2020)
+  )
+
+nrow(albums_all_years)
+
+```
+
+## How Much Did Album Rankings Change?
+To measure changes in rankings, I calculated the difference between each album's 2003 and 2020 positions.
+
+A positive value indicates that an album moved higher in the rankings, while a negative value indicates that it fell.
+
+```{r}
+ranking_changes <- albums_all_years %>%
+  mutate(
+    rank_change = rank_2003 - rank_2020
+  ) %>%
+  select(clean_name, album, rank_2003, rank_2012,
+         rank_2020, rank_change) %>%
+  arrange(desc(rank_change))
+
+head(ranking_changes, 10)
+
+```
+
+
+## How the Greatest Albums Changed Over Time
+The following chart highlights the five albums with the largest improvements in Rolling Stone's rankings between 2003 and 2020 among albums ranked in all three years.
+
+
+```{r}
+top_albums <- ranking_changes %>%
+  slice_head(n = 5) %>%
+  mutate(label = paste(clean_name, album, sep = " - "))
+
+plot_data <- top_albums %>%
+  pivot_longer(
+    cols = c(rank_2003, rank_2012, rank_2020),
+    names_to = "year",
+    values_to = "rank"
+  ) %>%
+  mutate(
+    year = as.numeric(gsub("rank_", "", year))
+  )
+
+ggplot(plot_data,
+       aes(x = year, y = rank,
+           color = label, group = label)) +
+  geom_line(linewidth = 1.2) +
+  geom_point(size = 3) +
+  scale_x_continuous(breaks = c(2003, 2012, 2020)) +
+  scale_y_reverse(limits = c(500, 1)) +
+  labs(
+    title = "From Overlooked to Iconic",
+    subtitle = "Five albums with the biggest ranking improvements, 2003-2020",
+    x = "Rolling Stone Ranking Year",
+    y = "Album Rank (1 = Best)",
+    color = "Album",
+    caption = "Source: TidyTuesday, May 7, 2024"
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(
+  plot.title = element_text(face = "bold"),
+  legend.position = "bottom",
+  legend.direction = "vertical"
+)
+
+```
+
+## Key Findings
+The visualization shows that Rolling Stone's rankings of the greatest albums changed substantially between 2003 and 2020.
+
+One of the most striking changes involves D'Angelo's album Voodoo, which moved from #488 in 2003 to #28 in 2020, an improvement of 460 positions. Most of this improvement occurred between 2012 and 2020.
+
+Radiohead's Kid A followed a different pattern. It climbed from #428 in 2003 to #67 in 2012 before reaching #20 in 2020. This suggests that some albums gained recognition earlier than others.
+
+Jay-Z's The Blueprint also improved consistently across the three rankings, moving from #464 in 2003 to #252 in 2012 and #50 in 2020.
+
+## Conclusion
+The findings suggest that perceptions of musical greatness are not fixed. Albums that ranked relatively low in earlier lists sometimes became much more highly ranked in later editions.
+
+However, changes in rankings do not necessarily mean that public musical preferences changed. Differences in Rolling Stone's voting participants and ranking methodology may also have influenced the results.
+
+This analysis demonstrates how data visualization can reveal changes in cultural recognition over time.
